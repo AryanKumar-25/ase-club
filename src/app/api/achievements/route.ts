@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { deleteAchievement, getPublicContent, upsertAchievement } from "@/lib/db";
 import { revalidatePublicSite } from "@/lib/revalidate";
-import { cleanOptionalString, cleanString, cleanStringArray, cleanUrl } from "@/lib/validation";
+import { apiErrorResponse, cleanOptionalString, cleanString, cleanStringArray, cleanUrl } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,18 +27,22 @@ async function saveAchievement(req: Request) {
 
   const id = cleanString(body.id, 80) || `ach-${crypto.randomBytes(4).toString("hex")}`;
   const members = cleanStringArray(body.members, 20, 120);
-  const saved = await upsertAchievement({
-    id,
-    title,
-    description,
-    date: cleanOptionalString(body.date, 40),
-    category: cleanOptionalString(body.category, 60),
-    members: members.length ? members : undefined,
-    link: cleanUrl(body.link),
-    image: cleanUrl(body.image),
-  });
-  revalidatePublicSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await upsertAchievement({
+      id,
+      title,
+      description,
+      date: cleanOptionalString(body.date, 40),
+      category: cleanOptionalString(body.category, 60),
+      members: members.length ? members : undefined,
+      link: cleanUrl(body.link),
+      image: cleanUrl(body.image),
+    });
+    revalidatePublicSite();
+    return NextResponse.json(saved);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 export async function POST(req: Request) {
@@ -57,7 +61,11 @@ export async function DELETE(req: Request) {
   const id = cleanString(searchParams.get("id"), 80);
   if (!id) return NextResponse.json({ error: "Missing achievement id." }, { status: 400 });
 
-  await deleteAchievement(id);
-  revalidatePublicSite();
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteAchievement(id);
+    revalidatePublicSite();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

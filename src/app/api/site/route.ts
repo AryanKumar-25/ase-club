@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getPublicContent, updateSiteSettings } from "@/lib/db";
 import { revalidatePublicSite } from "@/lib/revalidate";
-import { cleanOptionalString, cleanString, cleanStringArray, cleanUrl } from "@/lib/validation";
+import { apiErrorResponse, cleanOptionalString, cleanString, cleanStringArray, cleanUrl } from "@/lib/validation";
 import type { SiteSettings } from "@/data/types";
 
 export const dynamic = "force-dynamic";
@@ -64,7 +64,11 @@ export async function PUT(req: Request) {
     departmentNames,
   };
 
-  const saved = await updateSiteSettings(next);
-  revalidatePublicSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await updateSiteSettings(next);
+    revalidatePublicSite();
+    return NextResponse.json(saved);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

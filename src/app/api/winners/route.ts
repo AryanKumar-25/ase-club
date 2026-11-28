@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { deleteWinner, getPublicContent, upsertWinner } from "@/lib/db";
 import { revalidatePublicSite } from "@/lib/revalidate";
-import { cleanOptionalString, cleanString, cleanStringArray } from "@/lib/validation";
+import { apiErrorResponse, cleanOptionalString, cleanString, cleanStringArray } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -28,17 +28,21 @@ async function saveWinner(req: Request) {
   }
 
   const id = cleanString(body.id, 80) || `winner-${crypto.randomBytes(4).toString("hex")}`;
-  const saved = await upsertWinner({
-    id,
-    eventId,
-    position,
-    team,
-    members,
-    project: cleanOptionalString(body.project, 200),
-    sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : undefined,
-  });
-  revalidatePublicSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await upsertWinner({
+      id,
+      eventId,
+      position,
+      team,
+      members,
+      project: cleanOptionalString(body.project, 200),
+      sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : undefined,
+    });
+    revalidatePublicSite();
+    return NextResponse.json(saved);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 export async function POST(req: Request) {
@@ -57,7 +61,11 @@ export async function DELETE(req: Request) {
   const id = cleanString(searchParams.get("id"), 80);
   if (!id) return NextResponse.json({ error: "Missing winner id." }, { status: 400 });
 
-  await deleteWinner(id);
-  revalidatePublicSite();
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteWinner(id);
+    revalidatePublicSite();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

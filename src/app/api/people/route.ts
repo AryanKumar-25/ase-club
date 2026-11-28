@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { deletePerson, getPublicContent, upsertPerson } from "@/lib/db";
 import { revalidatePublicSite } from "@/lib/revalidate";
-import { cleanOptionalString, cleanRoles, cleanString, cleanUrl, slugify } from "@/lib/validation";
+import { apiErrorResponse, cleanOptionalString, cleanRoles, cleanString, cleanUrl, slugify } from "@/lib/validation";
 import type { Person, SocialLinks } from "@/data/types";
 
 export const dynamic = "force-dynamic";
@@ -66,9 +66,13 @@ async function savePerson(req: Request) {
     sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : undefined,
   };
 
-  const saved = await upsertPerson(person);
-  revalidatePublicSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await upsertPerson(person);
+    revalidatePublicSite();
+    return NextResponse.json(saved);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 export async function POST(req: Request) {
@@ -87,7 +91,11 @@ export async function DELETE(req: Request) {
   const id = cleanString(searchParams.get("id"), 80);
   if (!id) return NextResponse.json({ error: "Missing person id." }, { status: 400 });
 
-  await deletePerson(id);
-  revalidatePublicSite();
-  return NextResponse.json({ ok: true });
+  try {
+    await deletePerson(id);
+    revalidatePublicSite();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

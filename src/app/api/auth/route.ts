@@ -8,7 +8,8 @@ import {
   requireAdmin,
   verifyPassword,
 } from "@/lib/auth";
-import { getAdminPasswordHash, getBackendMode, setAdminPasswordHash } from "@/lib/db";
+import { getAdminPasswordHash, getBackendMode, isPersistentStorageReady, setAdminPasswordHash } from "@/lib/db";
+import { apiErrorResponse } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export async function GET() {
     usingEnvPassword: Boolean(envPass),
     needsSetup: !envPass && !dbHash,
     mode: getBackendMode(),
+    writable: isPersistentStorageReady(),
   });
 }
 
@@ -51,7 +53,11 @@ export async function POST(req: Request) {
     if (password.length < 8) {
       return NextResponse.json({ error: "Choose a password with at least 8 characters." }, { status: 400 });
     }
-    await setAdminPasswordHash(hashPassword(password));
+    try {
+      await setAdminPasswordHash(hashPassword(password));
+    } catch (err) {
+      return apiErrorResponse(err);
+    }
     const res = NextResponse.json({ ok: true });
     attachSessionCookie(res, req);
     return res;

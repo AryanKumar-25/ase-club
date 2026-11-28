@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { deleteDomain, getPublicContent, upsertDomain } from "@/lib/db";
 import { revalidatePublicSite } from "@/lib/revalidate";
-import { cleanString, slugify } from "@/lib/validation";
+import { apiErrorResponse, cleanString, slugify } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +27,13 @@ async function saveDomain(req: Request) {
   }
 
   const sortOrder = typeof body.sortOrder === "number" ? body.sortOrder : undefined;
-  const saved = await upsertDomain({ slug, name, description, focus, sortOrder });
-  revalidatePublicSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await upsertDomain({ slug, name, description, focus, sortOrder });
+    revalidatePublicSite();
+    return NextResponse.json(saved);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 export async function POST(req: Request) {
@@ -48,7 +52,11 @@ export async function DELETE(req: Request) {
   const slug = cleanString(searchParams.get("slug"), 64);
   if (!slug) return NextResponse.json({ error: "Missing domain slug." }, { status: 400 });
 
-  await deleteDomain(slug);
-  revalidatePublicSite();
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteDomain(slug);
+    revalidatePublicSite();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

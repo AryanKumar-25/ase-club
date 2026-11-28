@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isAdminAuthenticated } from "@/lib/auth";
-import { getAdminPasswordHash, getBackendMode } from "@/lib/db";
+import { getAdminPasswordHash, getBackendMode, isPersistentStorageReady } from "@/lib/db";
 import AdminApp from "@/components/admin/AdminApp";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ export default async function AdminPage() {
         usingEnvPassword,
         needsSetup: !usingEnvPassword && !dbHash,
         mode: getBackendMode(),
+        writable: isPersistentStorageReady(),
       }}
     />
   );

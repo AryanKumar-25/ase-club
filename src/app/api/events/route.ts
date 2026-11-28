@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { deleteEvent, getPublicContent, upsertEvent } from "@/lib/db";
 import { revalidatePublicSite } from "@/lib/revalidate";
 import {
+  apiErrorResponse,
   cleanOptionalString,
   cleanString,
   cleanStringArray,
@@ -68,9 +69,13 @@ async function saveEvent(req: Request) {
     delete event.keyActivities;
   }
 
-  const saved = await upsertEvent(event);
-  revalidatePublicSite();
-  return NextResponse.json(saved);
+  try {
+    const saved = await upsertEvent(event);
+    revalidatePublicSite();
+    return NextResponse.json(saved);
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }
 
 export async function POST(req: Request) {
@@ -89,7 +94,11 @@ export async function DELETE(req: Request) {
   const id = cleanString(searchParams.get("id"), 80);
   if (!id) return NextResponse.json({ error: "Missing event id." }, { status: 400 });
 
-  await deleteEvent(id);
-  revalidatePublicSite();
-  return NextResponse.json({ ok: true });
+  try {
+    await deleteEvent(id);
+    revalidatePublicSite();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

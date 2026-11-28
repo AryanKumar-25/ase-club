@@ -21,6 +21,10 @@ const DB_FILE = path.join(DATA_DIR, "db.json");
 const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 const SUPABASE_BUCKET = "ase-media";
 
+function isReadOnlyHost(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY);
+}
+
 function getSupabaseConfig() {
   const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -32,6 +36,10 @@ function getSupabaseConfig() {
 
 export function getBackendMode(): "supabase" | "local" {
   return getSupabaseConfig() ? "supabase" : "local";
+}
+
+export function isPersistentStorageReady(): boolean {
+  return Boolean(getSupabaseConfig()) || !isReadOnlyHost();
 }
 
 // ---------- Local JSON file store (zero-config, atomic writes + mutex) ----------
@@ -63,15 +71,18 @@ async function readLocalDb(): Promise<DatabaseState> {
     };
   } catch (err: unknown) {
     if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
-      const seed = createInitialSeed();
-      await writeLocalDb(seed);
-      return seed;
+      return createInitialSeed();
     }
     throw err;
   }
 }
 
 async function writeLocalDb(state: DatabaseState): Promise<void> {
+  if (isReadOnlyHost()) {
+    throw new Error(
+      "Serverless read-only filesystem: add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables to save changes.",
+    );
+  }
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
   await fs.writeFile(tmpFile, JSON.stringify(state, null, 2), "utf8");
@@ -768,6 +779,11 @@ export async function saveUploadedMedia(file: File, folder = "general"): Promise
 
   const cfg = getSupabaseConfig();
   if (!cfg) {
+    if (isReadOnlyHost()) {
+      throw new Error(
+        "Image uploads on Vercel require Supabase Storage: set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables.",
+      );
+    }
     await fs.mkdir(UPLOADS_DIR, { recursive: true });
     await fs.writeFile(path.join(UPLOADS_DIR, filename), bytes);
     return `/api/media/${filename}/`;

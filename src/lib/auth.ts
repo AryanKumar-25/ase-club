@@ -15,6 +15,11 @@ function getSessionSecret(): string {
 
   if (cachedLocalSecret) return cachedLocalSecret;
 
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY) {
+    cachedLocalSecret = crypto.createHash("sha256").update(process.env.ADMIN_PASSWORD || process.cwd()).digest("hex");
+    return cachedLocalSecret;
+  }
+
   // In local mode without ADMIN_SESSION_SECRET, persist a generated secret under data/
   // so sessions survive Next.js hot reloads without hardcoding a static secret.
   const secretPath = path.join(process.cwd(), "data", ".session-secret");

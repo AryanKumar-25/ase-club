@@ -39,6 +39,7 @@ interface AuthStatus {
   needsSetup: boolean;
   usingEnvPassword: boolean;
   mode: "local" | "supabase";
+  writable: boolean;
 }
 
 interface ContentBundle {
@@ -147,9 +148,19 @@ export default function AdminApp({ initialAuth }: { initialAuth: AuthStatus }) {
           <h1 className="font-display mt-4 text-2xl">{auth.needsSetup ? "Create Admin Password" : "Admin Sign In"}</h1>
           <p className="mt-2 text-sm text-mist">
             {auth.needsSetup
-              ? "Set an administrator password (at least 8 characters) to manage site content, team members, events, gallery photos, and applications."
+              ? "Set an administrator password (at least 8 characters) to manage site content, team members, events, gallery photos, and achievements."
               : "Sign in to update the ASE Club website."}
           </p>
+
+          {!auth.writable && (
+            <div className="mt-4 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-3.5 text-xs text-amber-100">
+              Running on a read-only serverless host without Supabase configured. Add{" "}
+              <code className="text-sun">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
+              <code className="text-sun">SUPABASE_SERVICE_ROLE_KEY</code>, and{" "}
+              <code className="text-sun">ADMIN_PASSWORD</code> in Vercel Environment Variables and run{" "}
+              <code className="text-sun">supabase/schema.sql</code> to save edits permanently.
+            </div>
+          )}
 
           <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
             <label className="block">
@@ -217,6 +228,14 @@ export default function AdminApp({ initialAuth }: { initialAuth: AuthStatus }) {
           </button>
         </div>
       </div>
+
+      {!auth.writable && (
+        <div className="mt-6 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-5 py-3.5 text-sm text-amber-100">
+          Read-only serverless environment detected. Connect Supabase (<code className="text-sun">NEXT_PUBLIC_SUPABASE_URL</code> +{" "}
+          <code className="text-sun">SUPABASE_SERVICE_ROLE_KEY</code>) in Vercel Environment Variables and run{" "}
+          <code className="text-sun">supabase/schema.sql</code> so updates and image uploads can be saved.
+        </div>
+      )}
 
       {toast && (
         <div

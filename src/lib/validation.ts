@@ -1,4 +1,11 @@
+import { NextResponse } from "next/server";
 import type { Role, RoleTitle } from "@/data/types";
+
+export function apiErrorResponse(err: unknown) {
+  const message = err instanceof Error ? err.message : "Server error.";
+  const status = message.includes("read-only") || message.includes("Supabase") ? 503 : 500;
+  return NextResponse.json({ error: message }, { status });
+}
 
 export const VALID_ROLES: RoleTitle[] = [
   "Faculty Coordinator",
