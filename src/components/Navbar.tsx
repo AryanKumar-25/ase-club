@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ExternalLink, Menu, X } from "lucide-react";
 import { navLinks } from "@/data/nav";
 
 
@@ -14,7 +14,7 @@ function isActive(path: string, href: string) {
   return href === "/" ? p === "/" : p.startsWith(href);
 }
 
-export default function Navbar() {
+export default function Navbar({ iSolveUrl = null }: { iSolveUrl?: string | null }) {
   const pathname = usePathname() || "/";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -81,12 +81,23 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/join/"
-            className="hidden rounded-full bg-white px-4.5 py-2 text-[0.95rem] font-medium text-ink transition hover:bg-sun sm:inline-block"
-          >
-            Join us
-          </Link>
+          {iSolveUrl ? (
+            <a
+              href={iSolveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-1.5 rounded-full bg-white px-4.5 py-2 text-[0.95rem] font-medium text-ink transition hover:bg-sun sm:inline-flex"
+            >
+              I-SOLVE <ExternalLink size={14} />
+            </a>
+          ) : (
+            <Link
+              href="/events/"
+              className="hidden rounded-full bg-white px-4.5 py-2 text-[0.95rem] font-medium text-ink transition hover:bg-sun sm:inline-block"
+            >
+              I-SOLVE
+            </Link>
+          )}
           <button
             className="grid size-10 place-items-center rounded-full border hairline lg:hidden"
             onClick={() => setOpen((o) => !o)}
@@ -110,7 +121,7 @@ export default function Navbar() {
             className="overflow-hidden lg:hidden"
           >
             <ul className="flex flex-col gap-1 px-5 pt-6 sm:px-8">
-              {[...navLinks, { href: "/join/", label: "Join us" }].map((l, i) => (
+              {navLinks.map((l, i) => (
                 <motion.li key={l.href} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
                   <Link
                     href={l.href}
@@ -120,6 +131,22 @@ export default function Navbar() {
                   </Link>
                 </motion.li>
               ))}
+              <motion.li initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * navLinks.length }}>
+                {iSolveUrl ? (
+                  <a
+                    href={iSolveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-display flex items-center gap-2 border-b hairline py-4 text-2xl text-sun"
+                  >
+                    I-SOLVE <ExternalLink size={18} />
+                  </a>
+                ) : (
+                  <Link href="/events/" className="font-display block border-b hairline py-4 text-2xl text-sun">
+                    I-SOLVE
+                  </Link>
+                )}
+              </motion.li>
             </ul>
           </motion.div>
         )}

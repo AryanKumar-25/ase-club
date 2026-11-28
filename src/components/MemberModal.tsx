@@ -4,16 +4,26 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Globe, Mail, X } from "lucide-react";
 import { Github, Instagram, Linkedin } from "./BrandIcons";
 import { useEffect, useRef } from "react";
-import type { Person } from "@/data/types";
-import { domainBySlug } from "@/data/domains";
-import { departmentNames } from "@/data/site";
+import type { Domain, Person } from "@/data/types";
+import { domains as staticDomains } from "@/data/domains";
+import { departmentNames as staticDepartmentNames } from "@/data/site";
 import { personDomains, roleLabel } from "@/data/team";
 import { PortraitFrame } from "./PortraitCard";
 
 const icons = { linkedin: Linkedin, github: Github, instagram: Instagram, website: Globe, email: Mail };
 const labels = { linkedin: "LinkedIn", github: "GitHub", instagram: "Instagram", website: "Website", email: "Email" };
 
-export default function MemberModal({ person, onClose }: { person: Person | null; onClose: () => void }) {
+export default function MemberModal({
+  person,
+  onClose,
+  domains = staticDomains,
+  departmentNames = staticDepartmentNames,
+}: {
+  person: Person | null;
+  onClose: () => void;
+  domains?: Domain[];
+  departmentNames?: Record<string, string>;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
 
@@ -33,6 +43,7 @@ export default function MemberModal({ person, onClose }: { person: Person | null
   }, [person, onClose]);
 
   const links = person?.links ? (Object.entries(person.links).filter(([, v]) => v) as [keyof typeof icons, string][]) : [];
+  const domainName = (slug: string) => domains.find((d) => d.slug === slug)?.name ?? slug;
 
   return (
     <AnimatePresence>
@@ -69,7 +80,7 @@ export default function MemberModal({ person, onClose }: { person: Person | null
                 <h2 id="member-name" className="font-display text-2xl leading-tight">
                   {person.name}
                 </h2>
-                <p className="mt-1.5 text-sun">{roleLabel(person)}</p>
+                <p className="mt-1.5 text-sun">{roleLabel(person, domains)}</p>
               </div>
             </div>
 
@@ -93,7 +104,7 @@ export default function MemberModal({ person, onClose }: { person: Person | null
               {personDomains(person).length > 0 && (
                 <div className="col-span-2">
                   <dt className="text-sm text-mist">Domain</dt>
-                  <dd>{personDomains(person).map((d) => domainBySlug[d].name).join(", ")}</dd>
+                  <dd>{personDomains(person).map(domainName).join(", ")}</dd>
                 </div>
               )}
             </dl>

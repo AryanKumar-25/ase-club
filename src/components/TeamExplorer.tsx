@@ -3,17 +3,17 @@
 import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search } from "lucide-react";
-import { people } from "@/data/people";
-import { domains } from "@/data/domains";
-import type { DomainSlug, Person, RoleTitle } from "@/data/types";
-import { core, personDomains } from "@/data/team";
+import { people as staticPeople } from "@/data/people";
+import { domains as staticDomains } from "@/data/domains";
+import { departmentNames as staticDepartmentNames } from "@/data/site";
+import type { Domain, DomainSlug, Person, RoleTitle } from "@/data/types";
+import { computeTeamGroups, personDomains } from "@/data/team";
 import PortraitCard from "./PortraitCard";
 import MemberModal from "./MemberModal";
 
 type DomainFilter = DomainSlug | "all";
 type RoleFilter = RoleTitle | "all";
 
-// The faculty coordinator is intentionally not shown on the Team page in this version.
 const isFaculty = (p: Person) => p.roles.some((r) => r.title === "Faculty Coordinator");
 const teamRoles: RoleTitle[] = ["President", "Vice President", "General Secretary", "Domain Lead", "Member"];
 const coreTitles: RoleTitle[] = ["President", "Vice President", "General Secretary"];
@@ -25,13 +25,25 @@ function domainRole(p: Person, d: DomainSlug) {
   return p.roles.find((r) => r.domain === d)!.title;
 }
 
-export default function TeamExplorer() {
+export default function TeamExplorer({
+  initialPeople = staticPeople,
+  initialDomains = staticDomains,
+  coreCommitteeNote = "The core committee coordinates the club's activities, events and student participation.",
+  departmentNames = staticDepartmentNames,
+}: {
+  initialPeople?: Person[];
+  initialDomains?: Domain[];
+  coreCommitteeNote?: string;
+  departmentNames?: Record<string, string>;
+}) {
   const [query, setQuery] = useState("");
   const [domain, setDomain] = useState<DomainFilter>("all");
   const [role, setRole] = useState<RoleFilter>("all");
   const [open, setOpen] = useState<Person | null>(null);
   const onOpen = useCallback((p: Person) => setOpen(p), []);
   const onClose = useCallback(() => setOpen(null), []);
+
+  const { core } = useMemo(() => computeTeamGroups(initialPeople), [initialPeople]);
 
   const q = query.trim().toLowerCase();
   const nameOk = useCallback((p: Person) => !q || p.name.toLowerCase().includes(q), [q]);
@@ -41,21 +53,21 @@ export default function TeamExplorer() {
       domain === "all" && (role === "all" || coreTitles.includes(role as RoleTitle))
         ? core.filter((p) => nameOk(p) && (role === "all" || coreTitle(p) === role))
         : [],
-    [domain, role, nameOk],
+    [core, domain, role, nameOk],
   );
 
   const groups = useMemo(
     () =>
-      domains
+      initialDomains
         .filter((d) => domain === "all" || domain === d.slug)
         .map((d) => ({
           domain: d,
-          people: people
+          people: initialPeople
             .filter((p) => !isFaculty(p) && personDomains(p).includes(d.slug) && nameOk(p) && (role === "all" || domainRole(p, d.slug) === role))
             .sort((a, b) => (domainRole(a, d.slug) === "Domain Lead" ? -1 : 0) - (domainRole(b, d.slug) === "Domain Lead" ? -1 : 0) || a.name.localeCompare(b.name)),
         }))
         .filter((g) => g.people.length),
-    [domain, role, nameOk],
+    [initialDomains, initialPeople, domain, role, nameOk],
   );
 
   const total = new Set([...leadership, ...groups.flatMap((g) => g.people)].map((p) => p.id)).size;
@@ -84,7 +96,7 @@ export default function TeamExplorer() {
               />
             </label>
             <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Filter by domain">
-              {[{ slug: "all", name: "All domains" }, ...domains].map((d) => (
+              {[{ slug: "all", name: "All domains" }, ...initialDomains].map((d) => (
                 <button
                   key={d.slug}
                   onClick={() => setDomain(d.slug as DomainFilter)}
@@ -134,7 +146,7 @@ export default function TeamExplorer() {
               <h2 id="leadership-h" className="font-display text-3xl sm:text-4xl">
                 Leadership
               </h2>
-              <p className="mt-3 max-w-2xl text-mist">The core committee coordinates the club&apos;s activities, events and student participation.</p>
+              <p className="mt-3 max-w-2xl text-mist">{coreCommitteeNote}</p>
               <ul className="mx-auto mt-10 grid max-w-5xl gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 {leadership.map((p) => (
                   <li key={p.id} className="mx-auto w-full max-w-[320px]">
@@ -188,7 +200,7 @@ export default function TeamExplorer() {
         )}
       </div>
 
-      <MemberModal person={open} onClose={onClose} />
+      <MemberModal person={open} onClose={onClose} domains={initialDomains} departmentNames={departmentNames} />
     </>
   );
 }

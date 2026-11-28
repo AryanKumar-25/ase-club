@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, ExternalLink, MapPin, Users } from "lucide-react";
-import { events } from "@/data/events";
-import type { ClubEvent } from "@/data/types";
+import { CalendarDays, ExternalLink, MapPin, Trophy, Users } from "lucide-react";
+import { events as staticEvents } from "@/data/events";
+import type { ClubEvent, EventWinner } from "@/data/types";
 import TiltCard from "./TiltCard";
 
 type When = "all" | "upcoming" | "past" | "tbc";
@@ -72,6 +72,7 @@ export function EventCard({ e }: { e: ClubEvent }) {
             ))}
           </ul>
         ) : null}
+        {e.outcome && <p className="mt-4 text-sm text-paper/90">Outcome: {e.outcome}</p>}
         <div className="mt-auto flex flex-wrap gap-2 pt-6">
           {e.registrationUrl && s !== "past" && (
             <a href={e.registrationUrl} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-sun">
@@ -95,16 +96,22 @@ export function EventCard({ e }: { e: ClubEvent }) {
   );
 }
 
-export default function EventsExplorer() {
+export default function EventsExplorer({
+  initialEvents = staticEvents,
+  initialWinners = [],
+}: {
+  initialEvents?: ClubEvent[];
+  initialWinners?: EventWinner[];
+}) {
   const [when, setWhen] = useState<When>("all");
   const [type, setType] = useState<(typeof types)[number]>("All types");
 
   const list = useMemo(
     () =>
-      events
+      initialEvents
         .filter((e) => (when === "all" || eventStatus(e) === when) && (type === "All types" || e.type === type))
         .sort((a, b) => (b.date ?? "9999").localeCompare(a.date ?? "9999")),
-    [when, type],
+    [initialEvents, when, type],
   );
 
   return (
@@ -155,6 +162,33 @@ export default function EventsExplorer() {
           </p>
           <p className="mt-2 text-mist">Follow @ase.nmit on Instagram to hear about the next one first.</p>
         </div>
+      )}
+
+      {initialWinners.length > 0 && (
+        <section aria-labelledby="winners-heading" className="mt-24">
+          <div className="flex items-center gap-3">
+            <Trophy className="text-sun" size={24} />
+            <h2 id="winners-heading" className="font-display text-3xl">
+              Hackathon & Event Winners
+            </h2>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {initialWinners.map((w) => {
+              const eventTitle = initialEvents.find((ev) => ev.id === w.eventId)?.title ?? w.eventId;
+              return (
+                <div key={w.id} className="glass rounded-3xl p-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-sun px-3 py-1 text-xs font-medium text-ink">{w.position}</span>
+                    <span className="text-xs text-mist">{eventTitle}</span>
+                  </div>
+                  <h3 className="font-display mt-4 text-xl">{w.team}</h3>
+                  {w.project && <p className="mt-1 text-sm text-sun/90">{w.project}</p>}
+                  {w.members.length > 0 && <p className="mt-3 text-sm text-mist">{w.members.join(", ")}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
     </div>
   );

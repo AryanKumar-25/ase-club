@@ -1,52 +1,47 @@
-# ASE NMIT — club website
+# ASE NMIT — club website & CMS backend
 
-Next.js 16 + TypeScript + Tailwind CSS 4 + Framer Motion + React Three Fiber + Lucide.
-Builds to a fully static site (`out/`) that can be hosted on Vercel, Netlify, GitHub Pages or any web server.
+Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 + Framer Motion + React Three Fiber + Lucide.
+Includes a full-stack REST API, image upload service, and `/admin/` CMS dashboard so club content, team members, events, winners, gallery photos, achievements, and join applications can all be updated live without editing code or rebuilding.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # static site in ./out
+npm run dev        # http://localhost:3000 (Admin CMS at /admin/)
+npm run build      # production build
+npm start          # start full-stack Next.js server
 ```
 
-## Updating content (no UI code needed)
+## Storage backends
 
-All content lives in `src/data/`:
+### 1. Local storage (zero-config default)
+When Supabase environment variables are not set, the backend automatically seeds `data/db.json` from `src/data/*` and stores uploaded images in `data/uploads/` (served via `/api/media/[filename]/`).
+On first visit to `/admin/`, you will be prompted to create an admin password (or set `ADMIN_PASSWORD` in `.env.local`).
 
-| File | What it holds |
-| --- | --- |
-| `site.ts` | Club intro, vision, mission, objectives, social links, email, recruitment note |
-| `people.ts` | Every person: name, department, year, roles, and optional `photo`, `bio`, `links` |
-| `domains.ts` | The six domains (used on the Team page filters and Join form) |
-| `gallery.ts` | Gallery albums and photos (put image files in `public/gallery/`) |
-| `events.ts` | Events (I-SOLVE + a placeholder template) and I-SOLVE winners |
-
-**Add a photo:** put the image in `public/team/` and set `photo: "/team/akshat-shaurya.jpg"` on that person.
-**Add links:** `links: { linkedin: "https://…", github: "https://…" }`.
-**Assign a domain lead:** add `{ "title": "Domain Lead", "domain": "tech" }` to that person's `roles`.
-**Add an event:** copy an object in `events.ts`. Set `date: "2027-02-14"` — the site sorts it into Upcoming or Previous automatically.
-
-Anything not filled in shows as a clearly labelled placeholder ("To be announced", "Not provided yet", amber "Placeholder" badges).
-
-## Join form (Supabase)
-
+### 2. Supabase Postgres + Storage (recommended for serverless / Vercel)
 1. Create a Supabase project, open the SQL editor and run `supabase/schema.sql`.
-2. Copy `.env.example` to `.env.local` and fill in the project URL and anon key.
-3. Rebuild. Applications land in the `applications` table; visitors can insert but never read them.
+2. Copy `.env.example` to `.env.local` and set:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `ADMIN_PASSWORD`
+   - `ADMIN_SESSION_SECRET`
+3. Start or deploy the app. All content tables auto-seed on first read, and uploaded media is stored in the `ase-media` Storage bucket.
 
-## Where things are
+## Backend API endpoints
 
-- `src/components/ParticleField.tsx` — cursor-reactive particle network + light trail + moving gradient (fixed, `pointer-events: none`; lighter on touch devices, static with reduced motion)
-- `src/components/HeroScene.tsx` — the Three.js hero object (loaded only on desktop with WebGL; paused when off-screen). `HeroVisual.tsx` picks it or a CSS fallback.
-- `src/components/TeamExplorer.tsx`, `LeadershipTree.tsx`, `MemberModal.tsx` — Team page
-- `src/components/EventsExplorer.tsx`, `GalleryExplorer.tsx`, `JoinForm.tsx`
-
-## Content notes from the handover doc (v1.0, 21.11.2026)
-
-- Domain leads were given only for Media (Akshat Shaurya) and Documentation (Shreeya Attri). Tech, PR & Marketing, Design and Research show "Lead to be announced".
-- Shreeya Attri's department and year were blank.
-- "Ananya, ISE, Year 2" appears in both Documentation and Research. They're kept as two entries — merge them in `people.ts` if it's the same person.
-- No tagline, branding guidelines, club email, event details, I-SOLVE winners or achievements were provided yet.
-- Set `site.url` in `site.ts` to the real domain for SEO metadata.
+| Route | Methods | Auth | Purpose |
+| --- | --- | --- | --- |
+| `/api/health/` | `GET` | Public | Server health & storage mode (`local` \| `supabase`) |
+| `/api/auth/` | `GET`, `POST` | Mixed | Check session, first-time setup, login, logout, change password |
+| `/api/content/` | `GET` | Public | Full public website dataset |
+| `/api/site/` | `GET`, `PUT` | Admin (`PUT`) | Club copy, vision, mission, objectives, social, recruitment |
+| `/api/domains/` | `GET`, `POST`, `PUT`, `DELETE` | Admin (writes) | Manage club domains |
+| `/api/people/` | `GET`, `POST`, `PUT`, `DELETE` | Admin (writes) | Manage team members, faculty, roles, photos, links |
+| `/api/events/` | `GET`, `POST`, `PUT`, `DELETE` | Admin (writes) | Manage events and placeholders |
+| `/api/winners/` | `GET`, `POST`, `PUT`, `DELETE` | Admin (writes) | Manage hackathon & event winners |
+| `/api/achievements/` | `GET`, `POST`, `PUT`, `DELETE` | Admin (writes) | Manage club & member achievements |
+| `/api/gallery/` | `GET`, `POST`, `PUT`, `DELETE` | Admin (writes) | Manage gallery albums and photos |
+| `/api/applications/` | `GET`, `POST`, `PATCH`, `DELETE` | Public (`POST`), Admin (`GET`/`PATCH`/`DELETE`) | Join form submissions & review workflow |
+| `/api/media/` | `POST` | Admin | Upload JPG/PNG/WebP/GIF/AVIF images (up to 10 MB) |
+| `/api/media/[filename]/` | `GET` | Public | Serve locally uploaded media files |

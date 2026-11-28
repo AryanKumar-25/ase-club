@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { BookOpen, Compass, Users, Rocket } from "lucide-react";
-import { site } from "@/data/site";
-import { domains } from "@/data/domains";
-import { events } from "@/data/events";
-import { departmentCount, studentCount } from "@/data/team";
+import { BookOpen, Compass, ExternalLink, Users, Rocket } from "lucide-react";
+import { getPublicContent } from "@/lib/db";
+import { computeTeamGroups } from "@/data/team";
 import HeroVisual from "@/components/HeroVisual";
 import Counter from "@/components/Counter";
 import Reveal from "@/components/Reveal";
@@ -11,18 +9,33 @@ import SectionHeading from "@/components/SectionHeading";
 import FeaturedTeam from "@/components/FeaturedTeam";
 import { EventCard } from "@/components/EventsExplorer";
 
-// "What we do" is drawn from the club's stated objectives (content document, 2.4).
-const pillars = [
-  { icon: BookOpen, title: "Hands-on learning", text: site.objectives[0] },
-  { icon: Compass, title: "Room to explore", text: site.objectives[1] },
-  { icon: Users, title: "Teamwork and innovation", text: site.objectives[2] },
-  { icon: Rocket, title: "Leadership", text: site.objectives[3] },
+export const dynamic = "force-dynamic";
+
+const pillarMeta = [
+  { icon: BookOpen, title: "Hands-on learning" },
+  { icon: Compass, title: "Room to explore" },
+  { icon: Users, title: "Teamwork and innovation" },
+  { icon: Rocket, title: "Leadership" },
 ];
 
 const wrap = "mx-auto max-w-7xl px-5 sm:px-8";
 
-export default function Home() {
+export default async function Home() {
+  const { site, domains, people, events } = await getPublicContent();
+  const { faculty, core, studentCount, departmentCount } = computeTeamGroups(people);
   const realEvents = events.filter((e) => !e.placeholder);
+
+  const headlineLines =
+    site.headline === "Building Beyond Code."
+      ? ["Building", "Beyond Code."]
+      : site.headline.split("\n");
+
+  const pillars = site.objectives.slice(0, 4).map((text, i) => ({
+    icon: pillarMeta[i % pillarMeta.length].icon,
+    title: pillarMeta[i % pillarMeta.length].title,
+    text,
+  }));
+
   return (
     <>
       {/* Hero */}
@@ -34,9 +47,12 @@ export default function Home() {
             </p>
           </Reveal>
           <h1 className="font-display slash-text mt-5 text-[clamp(2.9rem,8vw,6.4rem)] leading-[0.95] font-semibold tracking-[-0.035em]">
-            Building
-            <br />
-            Beyond Code.
+            {headlineLines.map((line, idx) => (
+              <span key={idx}>
+                {idx > 0 && <br />}
+                {line}
+              </span>
+            ))}
           </h1>
           <Reveal delay={0.15}>
             <p className="mt-7 max-w-md text-lg text-paper/80 sm:text-xl">{site.subtitle}</p>
@@ -63,7 +79,7 @@ export default function Home() {
             { n: domains.length, label: "Domains" },
             { n: departmentCount, label: "Departments represented" },
             { n: realEvents.length, label: realEvents.length === 1 ? "Flagship hackathon" : "Events" },
-          ].map((s, i) => (
+          ].map((s) => (
             <div key={s.label} className="border-l hairline py-8 pl-6 first:border-l-0 first:pl-0 max-sm:[&:nth-child(3)]:border-l-0 max-sm:[&:nth-child(3)]:pl-0 sm:py-10 sm:pl-8">
               <dd className="font-display text-4xl font-medium sm:text-5xl">
                 <Counter to={s.n} />
@@ -100,7 +116,7 @@ export default function Home() {
         <SectionHeading id="what" title="What we do" />
         <ul className="mt-12 grid border-t hairline sm:grid-cols-2 lg:grid-cols-4">
           {pillars.map(({ icon: I, title, text }, i) => (
-            <li key={title} className={`border-b hairline py-8 sm:px-6 ${i ? "lg:border-l" : ""} ${i % 2 ? "sm:border-l" : ""} ${i === 0 ? "sm:pl-0" : ""}`}>
+            <li key={`${title}-${i}`} className={`border-b hairline py-8 sm:px-6 ${i ? "lg:border-l" : ""} ${i % 2 ? "sm:border-l" : ""} ${i === 0 ? "sm:pl-0" : ""}`}>
               <Reveal delay={i * 0.08}>
                 <I className="text-sun" size={24} strokeWidth={1.6} />
                 <h3 className="font-display mt-5 text-lg">{title}</h3>
@@ -156,21 +172,32 @@ export default function Home() {
           </Link>
         </div>
         <div className="mt-12">
-          <FeaturedTeam />
+          <FeaturedTeam featured={[...core, ...faculty]} domains={domains} departmentNames={site.departmentNames} />
         </div>
       </section>
 
-      {/* Join */}
+      {/* I-SOLVE CTA */}
       <section className={`${wrap} pt-32`}>
         <Reveal>
           <div className="relative overflow-hidden rounded-[2rem] border hairline px-7 py-16 sm:px-14 sm:py-20">
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_0%,rgb(255_176_0/0.35),transparent_55%),radial-gradient(ellipse_at_0%_100%,rgb(179_116_0/0.3),transparent_55%)]" aria-hidden />
             <div className="grid-floor absolute inset-0 -z-10" aria-hidden />
-            <h2 className="font-display max-w-2xl text-3xl leading-tight font-medium sm:text-5xl">Want to build with us?</h2>
-            <p className="mt-5 max-w-lg text-lg text-paper/80">Pick a domain, tell us a little about yourself, and the core committee will get in touch.</p>
-            <Link href="/join/" className="mt-9 inline-block rounded-full bg-white px-6 py-3.5 font-medium text-ink transition hover:bg-sun">
-              Apply to join
-            </Link>
+            <h2 className="font-display max-w-2xl text-3xl leading-tight font-medium sm:text-5xl">{site.iSolveCtaTitle}</h2>
+            <p className="mt-5 max-w-lg text-lg text-paper/80">{site.iSolveCtaText}</p>
+            {site.iSolveUrl ? (
+              <a
+                href={site.iSolveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-9 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-medium text-ink transition hover:bg-sun"
+              >
+                {site.iSolveCtaLabel} <ExternalLink size={16} />
+              </a>
+            ) : (
+              <Link href="/events/" className="mt-9 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-medium text-ink transition hover:bg-sun">
+                {site.iSolveCtaLabel}
+              </Link>
+            )}
           </div>
         </Reveal>
       </section>

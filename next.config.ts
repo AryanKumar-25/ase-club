@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
-// Static export: the whole site builds to /out and can be hosted anywhere
-// (Vercel, Netlify, GitHub Pages, college server). The Join form talks to Supabase from the browser.
+// Full-stack Next.js server: Route Handlers (/api/*), dynamic Server Components,
+// and the /admin CMS dashboard read and write live data without rebuilding.
 const nextConfig: NextConfig = {
-  output: "export",
   trailingSlash: true,
   images: { unoptimized: true },
 };

@@ -28,9 +28,11 @@ export const site = {
   email: null as string | null,
   contactPerson: null as string | null,
   tagline: null as string | null,
-  // Recruitment details were not in the content document.
-  recruitmentOpen: true,
-  recruitmentNote: null as string | null,
+  // External I-SOLVE event website URL (editable in /admin).
+  iSolveUrl: null as string | null,
+  iSolveCtaTitle: "Ready for I-SOLVE?",
+  iSolveCtaText: "Visit the official I-SOLVE website for problem statements, schedule, guidelines and registrations.",
+  iSolveCtaLabel: "Explore I-SOLVE",
   url: "https://example.com", // TODO: replace with the club website URL for SEO metadata
 };
 

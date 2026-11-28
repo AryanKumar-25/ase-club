@@ -2,10 +2,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { Mail } from "lucide-react";
 import { Instagram, Linkedin } from "./BrandIcons";
-import { site } from "@/data/site";
+import { site as staticSite } from "@/data/site";
 import { navLinks } from "@/data/nav";
+import type { SiteSettings } from "@/data/types";
 
-export default function Footer() {
+export default function Footer({ site = staticSite }: { site?: Pick<SiteSettings, "name" | "institution" | "location" | "social" | "email"> }) {
   return (
     <footer className="mt-32 border-t hairline bg-ink/60">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -18,7 +19,7 @@ export default function Footer() {
         <div>
           <h2 className="text-sm text-mist">Pages</h2>
           <ul className="mt-4 grid grid-cols-2 gap-y-2 text-[0.95rem]">
-            {[...navLinks, { href: "/join/", label: "Join us" }].map((l) => (
+            {[...navLinks, { href: "/admin/", label: "Admin" }].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-paper/90 hover:text-sun">
                   {l.label}

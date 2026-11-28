@@ -26,7 +26,8 @@ function hasWebGL() {
 /** 3D object on capable desktops; a light CSS wireframe on phones, reduced motion or no WebGL. */
 export default function HeroVisual() {
   const wrap = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const prefersReduced = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
   const [use3D, setUse3D] = useState(false);
   const [visible, setVisible] = useState(true);
   const { scrollYProgress } = useScroll({ target: wrap, offset: ["start start", "end start"] });
@@ -34,8 +35,11 @@ export default function HeroVisual() {
   const scale = useTransform(scrollYProgress, [0, 1], [1, 0.85]);
 
   useEffect(() => {
+    setMounted(true);
     setUse3D(hasWebGL());
   }, []);
+
+  const reduce = mounted && Boolean(prefersReduced);
 
   useEffect(() => {
     const el = wrap.current;

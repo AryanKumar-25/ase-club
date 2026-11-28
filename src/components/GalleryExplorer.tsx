@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, ImagePlus, X } from "lucide-react";
-import { albums, staticPhotos } from "@/data/gallery";
+import { albums as staticAlbums, staticPhotos } from "@/data/gallery";
 import type { GalleryPhoto } from "@/data/types";
-
 
 function Lightbox({ photos, index, onClose, onMove }: { photos: GalleryPhoto[]; index: number | null; onClose: () => void; onMove: (i: number) => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -82,11 +81,21 @@ function Lightbox({ photos, index, onClose, onMove }: { photos: GalleryPhoto[]; 
   );
 }
 
-export default function GalleryExplorer() {
+export default function GalleryExplorer({
+  initialAlbums = staticAlbums,
+  initialPhotos = staticPhotos,
+}: {
+  initialAlbums?: string[];
+  initialPhotos?: GalleryPhoto[];
+}) {
   const [album, setAlbum] = useState("All");
   const [open, setOpen] = useState<number | null>(null);
-  const all = staticPhotos;
-  const present = useMemo(() => albums.filter((a) => all.some((p) => p.album === a)), [all]);
+  const all = initialPhotos;
+  const present = useMemo(() => {
+    const known = initialAlbums.filter((a) => all.some((p) => p.album === a));
+    const extras = Array.from(new Set(all.map((p) => p.album).filter((a) => !known.includes(a))));
+    return [...known, ...extras];
+  }, [all, initialAlbums]);
   const list = album === "All" ? all : all.filter((p) => p.album === album);
   const close = useCallback(() => setOpen(null), []);
 

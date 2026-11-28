@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
-import { site } from "@/data/site";
-import { faculty } from "@/data/team";
+import { Award, ExternalLink } from "lucide-react";
+import { getPublicContent } from "@/lib/db";
+import { computeTeamGroups } from "@/data/team";
 import PageHeader from "@/components/PageHeader";
 import Reveal from "@/components/Reveal";
 import Avatar from "@/components/Avatar";
 
-export const metadata: Metadata = { title: "About", description: site.introduction };
+export const dynamic = "force-dynamic";
 
-export default function About() {
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getPublicContent();
+  return { title: "About", description: site.introduction };
+}
+
+export default async function About() {
+  const { site, people, achievements } = await getPublicContent();
+  const { faculty } = computeTeamGroups(people);
+
   return (
     <>
       <PageHeader title="About ASE">
@@ -61,9 +70,43 @@ export default function About() {
           <h2 id="achievements" className="font-display text-3xl">
             Achievements
           </h2>
-          <div className="mt-8 rounded-3xl border border-dashed border-white/15 p-8 text-mist">
-            Club and member achievements will be listed here once the committee shares them (content document, section 8).
-          </div>
+          {achievements.length === 0 ? (
+            <div className="mt-8 rounded-3xl border border-dashed border-white/15 p-8 text-mist">
+              Club and member achievements will be listed here once the committee shares them.
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-5 md:grid-cols-2">
+              {achievements.map((a) => (
+                <article key={a.id} className="glass flex flex-col overflow-hidden rounded-3xl">
+                  {a.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.image} alt={a.title} className="aspect-[16/8] w-full border-b hairline object-cover" />
+                  )}
+                  <div className="flex flex-1 flex-col p-7">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sun/15 px-3 py-1 text-sun">
+                        <Award size={13} /> {a.category || "Achievement"}
+                      </span>
+                      {a.date && <span className="text-mist">{a.date}</span>}
+                    </div>
+                    <h3 className="font-display mt-4 text-xl">{a.title}</h3>
+                    <p className="mt-2 text-mist">{a.description}</p>
+                    {a.members?.length ? <p className="mt-4 text-sm text-paper/85">Recognized: {a.members.join(", ")}</p> : null}
+                    {a.link && (
+                      <a
+                        href={a.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex items-center gap-1.5 text-sm text-sun hover:underline"
+                      >
+                        View details <ExternalLink size={13} />
+                      </a>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </>
